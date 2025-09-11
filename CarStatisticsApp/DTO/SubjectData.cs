@@ -35,7 +35,7 @@ namespace CarStatisticsApp.DTO
         public bool HasSubjects { get; set; }
 
         [JsonPropertyName("subjects")]
-        public List<SubjectData> Subjects { get; set; }
+        public List<object> Subjects { get; set; }
 
         [JsonPropertyName("tables")]
         public List<Table> Tables { get; set; }
@@ -68,7 +68,7 @@ namespace CarStatisticsApp.DTO
         public List<string> Variables { get; set; }
     }
 
-    public enum Unit { Antal, Empty, Indeks, Pct };
+    public enum Unit { Antal, Empty };
 
     public partial class SubjectData
     {
@@ -131,10 +131,6 @@ namespace CarStatisticsApp.DTO
                     return Unit.Empty;
                 case "Antal":
                     return Unit.Antal;
-                case "Indeks":
-                    return Unit.Indeks;
-                case "Pct.":
-                    return Unit.Pct;
             }
             throw new Exception("Cannot unmarshal type Unit");
         }
@@ -148,12 +144,6 @@ namespace CarStatisticsApp.DTO
                     return;
                 case Unit.Antal:
                     JsonSerializer.Serialize(writer, "Antal", options);
-                    return;
-                case Unit.Indeks:
-                    JsonSerializer.Serialize(writer, "Indeks", options);
-                    return;
-                case Unit.Pct:
-                    JsonSerializer.Serialize(writer, "Pct.", options);
                     return;
             }
             throw new Exception("Cannot marshal type Unit");

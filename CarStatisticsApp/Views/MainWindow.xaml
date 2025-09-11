@@ -4,57 +4,134 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:CarStatisticsApp.Views"
-        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes" x:Class="CarStatisticsApp.Views.MainWindow"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:VM="clr-namespace:CarStatisticsApp.ViewModels"
+        xmlns:sdl="http://schemas.sdl.com/xaml"
+        x:Class="CarStatisticsApp.Views.MainWindow"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800" Background="White">
+        Title="MainWindow"
+        Width="800" Height="450"
+        MinWidth="640" MinHeight="420"
+        Background="White">
+    <Window.Resources>
+        <materialDesign:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </Window.Resources>
+
     <Window.DataContext>
         <VM:MainViewModel/>
     </Window.DataContext>
-    <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="12*"/>
-            <ColumnDefinition Width="775*"/>
-            <ColumnDefinition Width="13*"/>
-        </Grid.ColumnDefinitions>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="5*"/>
-            <RowDefinition Height="205*"/>
-            <RowDefinition Height="7*"/>
-        </Grid.RowDefinitions>
 
-        <materialDesign:Card   HorizontalAlignment="Center" VerticalAlignment="Center" Height="401" Width="780" Background="WhiteSmoke" BorderBrush="{x:Null}" Grid.Row="1" Grid.Column="1">
-            <Grid Margin="0,-3,0,0">
-                <Button Content="Hent" HorizontalAlignment="Left" Command="{Binding FetchStatisticsCommand}" Margin="25,128,0,0" VerticalAlignment="Top" RenderTransformOrigin="-2.921,-1.667" Height="41" Width="120"/>
-                <StackPanel Margin="10,56,635,297">
-                    <Label Content="Køretøjstype"/>
-                    <ComboBox ItemsSource="{Binding CarTypes}" SelectedItem="{Binding SelectedCarType}" >
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Name}"/>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
+    <!-- Allow content to scroll on smaller windows -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <materialDesign:Card Margin="12" Padding="16" Background="WhiteSmoke" BorderBrush="{x:Null}">
+            <DockPanel LastChildFill="True">
 
-                </StackPanel>
+                <!-- Top controls: wrap when narrow -->
+                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" ItemHeight="Auto">
+                    <StackPanel MinWidth="220" Margin="0,0,12,0">
+                        <Label Content="Biltyper"/>
+                        <ComboBox
+                            materialDesign:HintAssist.Hint="Biltype"
+                            Style="{DynamicResource MaterialDesignComboBox}"
+                            ItemsSource="{Binding CarTypes}"
+                            SelectedItem="{Binding SelectedCarType}"
+                            Height="35">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Label Content="{Binding Name}"/>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
 
-                <StackPanel Margin="173,56,477,297">
-                    <Label Content="Årstal"/>
-                    <ComboBox SelectedItem="{Binding SelectedYear}" ItemsSource="{Binding Years}"/>
+                    <StackPanel MinWidth="260" Margin="0,0,12,0">
+                        <Label Content="Variabler"/>
+                        <sdl:MultiSelectComboBox
+                            ItemsSource="{Binding SelectedCarType.Variables}"
+                            SelectionMode="Multiple"
+                            SelectedItems="{Binding SelectedRequestVariables, Mode=TwoWay}"
+                            Height="35">
+                            <sdl:MultiSelectComboBox.DropdownItemTemplate>
+                                <DataTemplate>
+                                    <Label Content="{Binding Text}"/>
+                                </DataTemplate>
+                            </sdl:MultiSelectComboBox.DropdownItemTemplate>
+                            <sdl:MultiSelectComboBox.SelectedItemTemplate>
+                                <DataTemplate>
+                                    <Label Content="{Binding Text}"/>
+                                </DataTemplate>
+                            </sdl:MultiSelectComboBox.SelectedItemTemplate>
+                        </sdl:MultiSelectComboBox>
+                    </StackPanel>
 
-                </StackPanel>
-                <StackPanel Margin="337,56,313,296">
-                    <Label Content="Måned" />
-                    <ComboBox ItemsSource="{Binding Months}" />
+                    <StackPanel VerticalAlignment="Bottom">
+                        <Button Content="Hent" Command="{Binding FetchStatisticsCommand}" Padding="16,8"/>
+                    </StackPanel>
+                </WrapPanel>
 
-                </StackPanel>
-                <StackPanel Margin="2,174,294,0">
-                    <Label HorizontalAlignment="Center" Content="Data"></Label>
-                    <DataGrid ItemsSource="{Binding CarStatistics}" AutoGenerateColumns="True" Height="206" />
-                </StackPanel>
-            </Grid>
+                <!-- Main content area: responsive split -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.2*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Left: Result -->
+                    <Label Grid.Row="0" Grid.Column="0" Content="Resultat" HorizontalAlignment="Center"/>
+                    <Border Grid.Row="1" Grid.Column="0" Background="{x:Null}" Padding="4">
+                        <Image Source="{Binding ResultImage}"
+                               Stretch="Uniform"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
+                    </Border>
+
+                    <!-- Right: Selected variables and values -->
+                    <TextBlock Grid.Row="0" Grid.Column="2"
+                               Text="Værdier til variabler"
+                               HorizontalAlignment="Center"
+                               FontSize="20"/>
+
+                    <!-- WrapPanel lets variable editors flow responsively -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding SelectedRequestVariables}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel ItemWidth="280" MinWidth="260" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="4" Padding="8" Background="#FFF" BorderBrush="#DDD" BorderThickness="1">
+                                        <StackPanel>
+                                            <Label Content="{Binding Text}"/>
+                                            <sdl:MultiSelectComboBox
+                                                ItemsSource="{Binding Path=Values}"
+                                                SelectedItems="{Binding Path=SelectedValues, Mode=TwoWay}"
+                                                SelectionMode="Multiple">
+                                                <sdl:MultiSelectComboBox.DropdownItemTemplate>
+                                                    <DataTemplate>
+                                                        <Label Content="{Binding Text}"/>
+                                                    </DataTemplate>
+                                                </sdl:MultiSelectComboBox.DropdownItemTemplate>
+                                                <sdl:MultiSelectComboBox.SelectedItemTemplate>
+                                                    <DataTemplate>
+                                                        <Label Content="{Binding Text}"/>
+                                                    </DataTemplate>
+                                                </sdl:MultiSelectComboBox.SelectedItemTemplate>
+                                            </sdl:MultiSelectComboBox>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </DockPanel>
         </materialDesign:Card>
-
-
-    </Grid>
+    </ScrollViewer>
 </Window>
